@@ -21,6 +21,14 @@ fi
 .venv/bin/pip install -q --upgrade pip >/dev/null
 .venv/bin/pip install -q -e . >/dev/null
 
-( sleep 2; command -v open >/dev/null && open http://localhost:8700 ) &
+# Open as its own app window (no tabs, no address bar) when Chrome is installed.
+(
+  sleep 3
+  if [ -d "/Applications/Google Chrome.app" ]; then
+    open -na "Google Chrome" --args --app=http://localhost:8700 --window-size=1500,900
+  elif command -v open >/dev/null; then
+    open http://localhost:8700
+  fi
+) &
 echo "Strike running at http://localhost:8700  (Ctrl+C to stop)"
 exec .venv/bin/uvicorn strike.app:app --host 127.0.0.1 --port 8700

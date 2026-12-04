@@ -39,6 +39,15 @@ $ErrorActionPreference = "Continue"
 & .venv\Scripts\python.exe -m pip install -q -e . 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host "Package install failed. Run: .venv\Scripts\python.exe -m pip install -e ."; exit 1 }
 
-Start-Job { Start-Sleep 2; Start-Process "http://localhost:8700" } | Out-Null
+# Open as its own app window (no tabs, no address bar) using Edge or Chrome.
+Start-Job {
+  Start-Sleep 3
+  $url = "http://localhost:8700"
+  $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+  $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+  if (Test-Path $edge) { Start-Process $edge "--app=$url --window-size=1500,900" }
+  elseif (Test-Path $chrome) { Start-Process $chrome "--app=$url --window-size=1500,900" }
+  else { Start-Process $url }
+} | Out-Null
 Write-Host "Strike running at http://localhost:8700  (Ctrl+C to stop)"
 & .venv\Scripts\python.exe -m uvicorn strike.app:app --host 127.0.0.1 --port 8700
