@@ -1,0 +1,12 @@
+# Strike guard limits. Edit before the open; during 9:30-16:00 ET they can only get tighter.
+# Values match the Execution Tool Build Plan suggestions for a $5K account.
+max_shares_per_order = 1000
+max_dollars_per_order = 1000.0   # 20% of the account
+daily_loss_limit = 150.0         # 3 losses at 1% risk
+daily_profit_target = 500.0      # day locks here
+max_trades_per_day = 3
+min_price = 5.0                  # covers under $2 and $2-4
+cooldown_minutes = 10
+no_entries_after = "15:45"
+flatten_at = "15:55"
+blocked_sectors = ["biotech", "pharma"]
