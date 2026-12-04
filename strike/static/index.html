@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strike">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Strike</title>
+<style>
+  :root {
+    --bg: #0b0e13; --panel: #121722; --line: #1f2633; --text: #d7dde8; --dim: #7b869a;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --cyan: #3fd5fa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.35 system-ui, -apple-system, sans-serif; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  header.guards { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #0e121a; position: sticky; top: 0; z-index: 2; }
+  .brand { font-weight: 700; letter-spacing: .08em; color: var(--cyan); }
+  .pill { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+  .pill b { color: var(--text); font-weight: 600; }
+  .pill.bad { border-color: var(--red); color: var(--red); } .pill.bad b { color: var(--red); }
+  .pill.warn { border-color: var(--amber); color: var(--amber); } .pill.warn b { color: var(--amber); }
+  .pill.good { border-color: var(--green); color: var(--green); } .pill.good b { color: var(--green); }
+  .mock { background: var(--amber); color: #111; font-weight: 700; border: 0; }
+  .spacer { flex: 1; }
+  main { display: grid; gap: 8px; padding: 8px; grid-template-columns: 1.1fr 1fr 0.9fr; grid-template-rows: auto 1fr auto; grid-template-areas: "quote quote quote" "l2 l2 tape" "pos pos tape"; height: calc(100vh - 44px); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  section h2 { margin: 0; padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); border-bottom: 1px solid var(--line); }
+  .scroll { overflow: auto; flex: 1; }
+  #quote { grid-area: quote; } #l2 { grid-area: l2; } #tape { grid-area: tape; } #pos { grid-area: pos; }
+  .qrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding: 10px 12px; }
+  #sym { background: transparent; border: 1px solid var(--line); color: var(--text); font: 700 20px var(--mono); width: 110px; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
+  .last { font: 700 28px var(--mono); }
+  .kv { color: var(--dim); } .kv b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  .up { color: var(--green); } .down { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 2px 8px; text-align: right; white-space: nowrap; }
+  th { color: var(--dim); font-weight: 500; font-size: 11px; position: sticky; top: 0; background: var(--panel); }
+  td:first-child, th:first-child { text-align: left; }
+  .book { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); flex: 1; min-height: 0; }
+  .book > div { background: var(--panel); overflow: auto; }
+  .bidrow td { color: var(--green); } .askrow td { color: var(--red); }
+  .lvl0 { background: rgba(255,255,255,.04); font-weight: 700; }
+  .t-ask td { color: var(--green); } .t-bid td { color: var(--red); } .t-mid td { color: var(--text); }
+  .big td { font-weight: 700; background: rgba(63,213,250,.07); }
+  .empty { color: var(--dim); padding: 14px; }
+  @media (max-width: 820px) {
+    main { height: auto; grid-template-columns: 1fr; grid-template-areas: "quote" "l2" "tape" "pos"; }
+    #l2 .book { height: 300px; } #tape .scroll { max-height: 320px; }
+    .last { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header class="guards">
+  <span class="brand">STRIKE</span>
+  <span class="pill mock" id="src" hidden>MOCK DATA</span>
+  <span class="pill" id="g-pnl">P&amp;L <b class="num">$0</b></span>
+  <span class="pill" id="g-trades">Trades <b class="num">0/3</b></span>
+  <span class="pill" id="g-cool" hidden>Cooldown <b class="num"></b></span>
+  <span class="pill" id="g-state">Open</span>
+  <span class="spacer"></span>
+  <span class="pill" id="g-clock">ET <b class="num">--:--:--</b></span>
+</header>
+<main>
+  <section id="quote">
+    <div class="qrow">
+      <input id="sym" value="ABCD" spellcheck="false" autocomplete="off" aria-label="Symbol">
+      <span class="last num" id="q-last">—</span>
+      <span class="num" id="q-chg">—</span>
+      <span class="kv">Bid <b id="q-bid">—</b></span>
+      <span class="kv">Ask <b id="q-ask">—</b></span>
+      <span class="kv">Spread <b id="q-spr">—</b></span>
+      <span class="kv">Vol <b id="q-vol">—</b></span>
+      <span class="kv">RVOL <b id="q-rvol">—</b></span>
+      <span class="kv">Float <b id="q-float">—</b></span>
+    </div>
+  </section>
+  <section id="l2">
+    <h2>Level 2</h2>
+    <div class="book">
+      <div><table><thead><tr><th>MPID</th><th>Bid</th><th>Size</th></tr></thead><tbody id="bids"></tbody></table></div>
+      <div><table><thead><tr><th>MPID</th><th>Ask</th><th>Size</th></tr></thead><tbody id="asks"></tbody></table></div>
+    </div>
+  </section>
+  <section id="tape">
+    <h2>Time &amp; Sales</h2>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>Price</th><th>Size</th></tr></thead><tbody id="prints"></tbody></table></div>
+  </section>
+  <section id="pos">
+    <h2>Positions</h2>
+    <div class="scroll" id="positions"><div class="empty">No open positions</div></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmtInt = n => n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(0);
+let ws, sym;
+
+function setPill(el, cls, html) { el.className = 'pill' + (cls ? ' ' + cls : ''); if (html !== undefined) el.innerHTML = html; }
+
+function renderGuards(g) {
+  const pnlCls = g.loss_hit ? 'bad' : g.locked ? 'good' : g.pnl < 0 ? 'warn' : '';
+  setPill($('g-pnl'), pnlCls, `P&amp;L <b class="num">${money(g.pnl)}</b> <span class="num">(${money(g.loss_limit)} / +${money(g.profit_target)})</span>`);
+  setPill($('g-trades'), g.trades >= g.max_trades ? 'bad' : '', `Trades <b class="num">${g.trades}/${g.max_trades}</b>`);
+  const cool = $('g-cool');
+  cool.hidden = !g.cooldown_left_s;
+  if (g.cooldown_left_s) setPill(cool, 'warn', `Cooldown <b class="num">${Math.floor(g.cooldown_left_s/60)}:${String(g.cooldown_left_s%60).padStart(2,'0')}</b>`);
+  let state = ['good', 'Entries open'];
+  if (g.loss_hit) state = ['bad', 'LOCKED: loss limit'];
+  else if (g.locked) state = ['good', 'LOCKED: target hit'];
+  else if (g.flatten_now) state = ['bad', 'FLATTEN'];
+  else if (g.trades >= g.max_trades) state = ['bad', 'LOCKED: max trades'];
+  else if (!g.in_session) state = ['', 'Market closed'];
+  setPill($('g-state'), state[0], state[1]);
+  $('g-clock').innerHTML = `ET <b class="num">${g.clock_et}</b>`;
+}
+
+function renderSnap(s) {
+  $('src').hidden = s.source !== 'mock';
+  $('q-last').textContent = s.last.toFixed(2);
+  const c = $('q-chg'); c.textContent = (s.change_pct >= 0 ? '+' : '') + s.change_pct.toFixed(2) + '%'; c.className = 'num ' + (s.change_pct >= 0 ? 'up' : 'down');
+  $('q-bid').textContent = s.bid.toFixed(2); $('q-ask').textContent = s.ask.toFixed(2);
+  $('q-spr').textContent = (s.ask - s.bid).toFixed(2);
+  $('q-vol').textContent = fmtInt(s.volume); $('q-rvol').textContent = s.rvol + 'x'; $('q-float').textContent = fmtInt(s.float_shares);
+  const row = (cls, l, i) => `<tr class="${cls}${l.price === (cls==='bidrow'?s.bid:s.ask) ? ' lvl0' : ''}"><td>${l.mpid}</td><td class="num">${l.price.toFixed(2)}</td><td class="num">${fmtInt(l.size)}</td></tr>`;
+  $('bids').innerHTML = s.bids.map((l, i) => row('bidrow', l, i)).join('');
+  $('asks').innerHTML = s.asks.map((l, i) => row('askrow', l, i)).join('');
+  $('prints').innerHTML = s.prints.map(p => {
+    const t = new Date(p.t * 1000).toLocaleTimeString('en-US', { hour12: false, timeZone: 'America/New_York' });
+    return `<tr class="t-${p.side}${p.size >= 1000 ? ' big' : ''}"><td class="num">${t}</td><td class="num">${p.price.toFixed(2)}</td><td class="num">${p.size}</td></tr>`;
+  }).join('');
+}
+
+async function renderPositions() {
+  try {
+    const rows = await (await fetch('/api/positions')).json();
+    $('positions').innerHTML = rows.length ? `<table><thead><tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>Last</th><th>Unrl</th></tr></thead><tbody>${
+      rows.map(p => `<tr><td>${p.symbol}</td><td class="num">${p.qty}</td><td class="num">${p.avg.toFixed(2)}</td><td class="num">${p.last.toFixed(2)}</td><td class="num ${p.unrealized>=0?'up':'down'}">${money(p.unrealized)}</td></tr>`).join('')
+    }</tbody></table>` : '<div class="empty">No open positions</div>';
+  } catch (e) {}
+}
+
+function connect(symbol) {
+  sym = symbol.toUpperCase();
+  if (ws) { ws.onclose = null; ws.close(); }
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/${encodeURIComponent(sym)}`);
+  ws.onmessage = e => { const m = JSON.parse(e.data); renderSnap(m.snap); renderGuards(m.guards); };
+  ws.onclose = () => setTimeout(() => connect(sym), 1500);
+}
+
+$('sym').addEventListener('keydown', e => { if (e.key === 'Enter') { connect(e.target.value.trim() || 'ABCD'); e.target.blur(); } });
+connect($('sym').value);
+renderPositions(); setInterval(renderPositions, 2000);
+</script>
+</body>
+</html>

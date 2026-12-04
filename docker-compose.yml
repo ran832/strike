@@ -1,0 +1,24 @@
+# Strike on the Hostinger VPS. Runs beside anything else on the box (Hermes untouched).
+# Strike is never exposed on a public port: only the Cloudflare tunnel reaches it,
+# and Cloudflare Access (Google login) sits in front.
+services:
+  strike:
+    build: .
+    container_name: strike
+    restart: unless-stopped
+    volumes:
+      - ./config:/app/config:ro
+    networks: [strike]
+
+  tunnel:
+    image: cloudflare/cloudflared:2024.12.2
+    container_name: strike-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+    depends_on: [strike]
+    networks: [strike]
+
+networks:
+  strike: {}
