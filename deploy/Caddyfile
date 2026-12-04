@@ -1,0 +1,7 @@
+{$STRIKE_HOST} {
+	encode gzip
+	basic_auth {
+		{$STRIKE_USER} {$STRIKE_PASS_HASH}
+	}
+	reverse_proxy strike:8700
+}

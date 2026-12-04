@@ -42,10 +42,14 @@ Open http://localhost:8700. On a phone, use Add to Home Screen.
 
 ## Deploy (Hostinger VPS, every device)
 
-Strike runs once on the VPS in Docker; every device opens the same address.
+Strike runs once on the VPS in Docker; every device opens https://srv1888690.hstgr.cloud.
 One shared guard state, so the trade count and loss limit cover all devices.
-No public port: a Cloudflare tunnel with Cloudflare Access (Google login) in front.
+Caddy serves HTTPS with a password; Strike has no public port. Other apps on the box are untouched.
+
+In the Hostinger browser terminal (as root):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ran832/strike/main/deploy/install.sh -o install.sh && bash install.sh
+git clone https://github.com/ran832/strike /opt/strike && bash /opt/strike/deploy/install.sh
 ```
+
+Update later: `bash /opt/strike/deploy/install.sh`

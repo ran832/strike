@@ -1,6 +1,5 @@
 # Strike on the Hostinger VPS. Runs beside anything else on the box (Hermes untouched).
-# Strike is never exposed on a public port: only the Cloudflare tunnel reaches it,
-# and Cloudflare Access (Google login) sits in front.
+# Caddy serves HTTPS on the VPS hostname with a password; Strike itself has no public port.
 services:
   strike:
     build: .
@@ -10,15 +9,25 @@ services:
       - ./config:/app/config:ro
     networks: [strike]
 
-  tunnel:
-    image: cloudflare/cloudflared:2024.12.2
-    container_name: strike-tunnel
+  caddy:
+    image: caddy:2.8.4
+    container_name: strike-caddy
     restart: unless-stopped
-    command: tunnel --no-autoupdate run
+    ports:
+      - "80:80"
+      - "443:443"
     environment:
-      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+      - STRIKE_HOST=${STRIKE_HOST}
+      - STRIKE_USER=${STRIKE_USER}
+      - STRIKE_PASS_HASH=${STRIKE_PASS_HASH}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
     depends_on: [strike]
     networks: [strike]
 
 networks:
   strike: {}
+
+volumes:
+  caddy_data: {}
